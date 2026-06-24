@@ -1,0 +1,50 @@
+services:
+  # Vector Database — stores RAG document chunk embeddings
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: hivemind-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  # Relational Database — alerts, user configs, metadata
+  postgres:
+    image: postgres:15-alpine
+    container_name: hivemind-postgres
+    environment:
+      POSTGRES_USER: hivemind_user
+      POSTGRES_PASSWORD: hivemind_password
+      POSTGRES_DB: hivemind_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hivemind_user -d hivemind_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Message Bus & Cache — pub/sub anomaly alerts, Celery broker, LLM cache
+  redis:
+    image: redis:7-alpine
+    container_name: hivemind-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  qdrant_data:
+  postgres_data:
+  redis_data:
